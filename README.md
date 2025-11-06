@@ -1,93 +1,128 @@
-# Loki-Promtail-Grafana
+# Loki-Promtail-Grafana (LPG)
+
+## Overview
+The **Loki-Promtail-Grafana (LPG)** project provides a fully automated logging stack deployment built with **Docker Compose**. It launches three core services — **Grafana**, **Loki**, and **Promtail** — that together deliver centralized log collection, visualization, and analysis. The setup is designed for fast deployment, minimal manual setup, and full compatibility with Ubuntu 24.04 (Noble).
+
+The project uses a dedicated Bash installation script (`Loki-Promtail-Grafana.sh`) to validate environment prerequisites, install dependencies if required, and finally launch all containers through Docker Compose. With one script execution, the full logging stack is brought online.
+
+---
+
+## Architecture
+This stack is composed of three main services:
+
+### 1. Grafana
+- **Image:** `registry.homayouni.info/grafana/grafana:11.5.0-ubuntu`
+- **Description:** Web-based analytics and monitoring dashboard used for data visualization.
+- **Access:** Routed through Traefik, under a configured domain (e.g., `grafana.homayouni.info`).
 
 
 
-## Getting started
+### 2. Loki
+- **Image:** `registry.homayouni.info/grafana/loki:latest`
+- **Description:** Log aggregation system optimized for Grafana. Collects and indexes logs received from Promtail.
+- **Access:** Routed via Traefik under `loki.homayouni.info`.
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
 
-## Add your files
+### 3. Promtail
+- **Image:** `registry.homayouni.info/grafana/promtail:latest`
+- **Description:** An agent that collects logs from local files (e.g., `/var/log`) and ships them to Loki.
 
-- [ ] [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-- [ ] [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
+---
 
-```
-cd existing_repo
-git remote add origin https://gitlab.com/homayouni.iman/loki-promtail-grafana.git
-git branch -M main
-git push -uf origin main
-```
+## Requirements
+- **Operating System:** Ubuntu 24.04 LTS (Noble)
+- **Privileges:** Script must be run as the `root` user.
+- **Components:**
+  - Docker Engine
+  - Docker Compose Plugin (auto-installed by script if missing)
 
-## Integrate with your tools
+The Bash script validates both root privileges and OS version automatically.
 
-- [ ] [Set up project integrations](https://gitlab.com/homayouni.iman/loki-promtail-grafana/-/settings/integrations)
+---
 
-## Collaborate with your team
+## Installation and Usage
+1. **Clone or Obtain the Project Files:**
+   ```bash
+   git clone https://gitlab.homayouni.info/homayouni/loki-promtail-grafana -b main
+   cd loki-promtail-grafana
+   ```
 
-- [ ] [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-- [ ] [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-- [ ] [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-- [ ] [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-- [ ] [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
+2. **Run the Setup Script:**
+   ```bash
+   bash Loki-Promtail-Grafana.sh
+   ```
+   The script will:
+   - Verify root privileges
+   - Confirm that Ubuntu 24.04 (Noble) is installed
+   - Check and install Docker if missing
+   - Deploy all containers using the appropriate Docker Compose binary (`docker compose` or `docker-compose`)
 
-## Test and Deploy
+Once finished, the three services will be running in the background.
 
-Use the built-in continuous integration in GitLab.
+---
 
-- [ ] [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/)
-- [ ] [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-- [ ] [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-- [ ] [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-- [ ] [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
+## Configuration Notes
+Before running the script or starting the stack manually, update `docker-compose.yml` to match your own domain names and configuration. Default routes are:
+- Grafana → `grafana.homayouni.info`
+- Loki → `loki.homayouni.info`
 
-***
+Each service is labeled with **Traefik routing rules**, enabling automatic reverse proxy discovery when used with Nginx-RP or other load balancers.
 
-# Editing this README
+---
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
+## Networking and Volumes
+Two primary Docker networks are defined:
+- **http_network** → Used for Traefik and external service exposure.
+- **services_network** → Internal communication between Loki, Promtail, and Grafana.
 
-## Suggestions for a good README
+Persistent volumes:
+- **grafana** → Stores dashboards, configuration, and plugins.
+- **loki** → Persists indexes and log chunks.
 
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+---
 
-## Name
-Choose a self-explaining name for your project.
+## Reverse Proxy Integration (Nginx-RP)
+The LPG setup is designed to work behind your **Nginx Reverse Proxy project** (`nginx-rp`). The reverse proxy manages domain routing and HTTPS certificates. Ensure that the defined hostnames in the Docker Compose file align with domains configured in your Nginx setup.
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+---
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+## Maintenance and Upgrading
+- To stop all services:
+  ```bash
+  docker compose -f docker-compose.yml down
+  ```
+- To update containers:
+  ```bash
+  docker compose -f docker-compose.yml pull
+  docker compose -f docker-compose.yml up -d
+  ```
+- To view logs:
+  ```bash
+  docker compose logs -f
+  ```
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+---
 
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
+## 🧾 License
 
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
+The Hand Project is licensed under the GNU General Public License v3.0 (GPL‑3.0).
 
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
+You are free to use, modify, and distribute this software, provided that:
+- All redistributions must include the same license and attribution.
+- Any derivative work must be released under GPL‑3.0 as well.
+- There is no warranty; this software is provided “as is”.
 
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
+For full license terms, see: [https://www.gnu.org/licenses/gpl-3.0.txt](https://www.gnu.org/licenses/gpl-3.0.txt)
 
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
+---
 
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
+## 💡 Author Notes
+This script is part of the **Homayouni.info Infrastructure Toolkit**, a collection of deployment and observability automation utilities designed for reliability and minimal user intervention.
 
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
+---
 
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
-
-## License
-For open source projects, say how it is licensed.
-
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+## Credits
+- **Developed and maintained** – *Iman Homayouni*  
+- **Documentation** – *ChatGPT (OpenAI)*  
+© 2025 Homayouni.info
